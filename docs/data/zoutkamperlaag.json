@@ -1,5 +1,10 @@
 {
  "naam": "zoutkamperlaag",
+ "mesh_a": {
+  "ondiep": -4.0,
+  "rek": 4.0,
+  "fout": 1.0
+ },
  "n": 2049,
  "stap": 20.0,
  "x0": 183210.0,
@@ -20,13 +25,15 @@
   "delatin-0.1": 5253109,
   "delatin-0.25": 2333710,
   "delatin-0.5": 1104404,
-  "delatin-1": 425022
+  "delatin-1": 425022,
+  "delatin-A": 2100962
  },
  "delatin_punten": {
   "0.1": 333413,
   "0.25": 155152,
   "0.5": 76894,
-  "1": 31434
+  "1": 31434,
+  "A": 139870
  },
  "bladen": [
   "vaklodingenKB129_1110.nc",
