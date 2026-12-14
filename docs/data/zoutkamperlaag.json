@@ -1,0 +1,47 @@
+{
+ "naam": "zoutkamperlaag",
+ "n": 2049,
+ "stap": 20.0,
+ "x0": 183210.0,
+ "y0": 586850.0,
+ "tegel": 257,
+ "tegels": 8,
+ "fouten": [
+  0.1,
+  0.25,
+  0.5,
+  1.0
+ ],
+ "metingen": 2365730,
+ "bytes": {
+  "z": 2387739,
+  "masker": 14076,
+  "200m": 35819,
+  "delatin-0.1": 5253109,
+  "delatin-0.25": 2333710,
+  "delatin-0.5": 1104404,
+  "delatin-1": 425022
+ },
+ "delatin_punten": {
+  "0.1": 333413,
+  "0.25": 155152,
+  "0.5": 76894,
+  "1": 31434
+ },
+ "bladen": [
+  "vaklodingenKB129_1110.nc",
+  "vaklodingenKB129_1312.nc",
+  "vaklodingenKB129_1514.nc",
+  "vaklodingenKB130_1110.nc",
+  "vaklodingenKB130_1312.nc",
+  "vaklodingenKB130_1514.nc",
+  "vaklodingenKB131_1110.nc",
+  "vaklodingenKB131_1312.nc",
+  "vaklodingenKB131_1514.nc",
+  "vaklodingenKB132_1110.nc",
+  "vaklodingenKB132_1312.nc",
+  "vaklodingenKB132_1514.nc",
+  "vaklodingenKB133_1110.nc",
+  "vaklodingenKB133_1312.nc"
+ ]
+}

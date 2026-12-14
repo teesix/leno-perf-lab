@@ -1,0 +1,298 @@
+{
+ "voorbereiding": {
+  "rtin_ms": 113.5804150000001,
+  "quadtree_ms": 142.39550200000028,
+  "tegels": 64
+ },
+ "telling": {
+  "metingen": 2365730,
+  "uniform_20m": 4198401,
+  "fouten": {
+   "1": {
+    "quadtree": {
+     "punten": 108332,
+     "driehoeken": 171356
+    },
+    "RTIN": {
+     "punten": 69708,
+     "driehoeken": 136069
+    },
+    "Delatin": {
+     "punten": 31434,
+     "driehoeken": 61168
+    }
+   },
+   "0.1": {
+    "quadtree": {
+     "punten": 855218,
+     "driehoeken": 1449674
+    },
+    "RTIN": {
+     "punten": 590652,
+     "driehoeken": 1167305
+    },
+    "Delatin": {
+     "punten": 333413,
+     "driehoeken": 658773
+    }
+   },
+   "0.25": {
+    "quadtree": {
+     "punten": 451294,
+     "driehoeken": 742856
+    },
+    "RTIN": {
+     "punten": 303582,
+     "driehoeken": 598395
+    },
+    "Delatin": {
+     "punten": 155152,
+     "driehoeken": 305598
+    }
+   },
+   "0.5": {
+    "quadtree": {
+     "punten": 238616,
+     "driehoeken": 386270
+    },
+    "RTIN": {
+     "punten": 157963,
+     "driehoeken": 310283
+    },
+    "Delatin": {
+     "punten": 76894,
+     "driehoeken": 150819
+    }
+   }
+  }
+ },
+ "tijden": [
+  {
+   "vorm": "current 200 m",
+   "km": 2,
+   "fout": null,
+   "ms": 0.41113859999998115,
+   "mesh_ms": 0.011180799999988267,
+   "punten": 196,
+   "lijnen": 14
+  },
+  {
+   "vorm": "uniform 20 m",
+   "km": 2,
+   "fout": null,
+   "ms": 5.0316758000000394,
+   "mesh_ms": 0.09715840000001208,
+   "punten": 16129,
+   "lijnen": 56
+  },
+  {
+   "vorm": "quadtree",
+   "km": 2,
+   "fout": 0.1,
+   "ms": 20.991457399999966,
+   "mesh_ms": 13.541778599999953,
+   "punten": 6252,
+   "lijnen": 152
+  },
+  {
+   "vorm": "RTIN",
+   "km": 2,
+   "fout": 0.1,
+   "ms": 18.81141779999998,
+   "mesh_ms": 12.772068599999965,
+   "punten": 4147,
+   "lijnen": 33
+  },
+  {
+   "vorm": "Delatin",
+   "km": 2,
+   "fout": 0.1,
+   "ms": 4.239431999999988,
+   "mesh_ms": 0.0021925999999439227,
+   "punten": 2566,
+   "lijnen": 26
+  },
+  {
+   "vorm": "current 200 m",
+   "km": 4,
+   "fout": null,
+   "ms": 1.037464799999998,
+   "mesh_ms": 0.012110200000006444,
+   "punten": 729,
+   "lijnen": 29
+  },
+  {
+   "vorm": "uniform 20 m",
+   "km": 4,
+   "fout": null,
+   "ms": 9.624439199999916,
+   "mesh_ms": 0.38786379999992276,
+   "punten": 63001,
+   "lijnen": 108
+  },
+  {
+   "vorm": "quadtree",
+   "km": 4,
+   "fout": 0.25,
+   "ms": 13.830955399999947,
+   "mesh_ms": 6.761966800000027,
+   "punten": 11659,
+   "lijnen": 522
+  },
+  {
+   "vorm": "RTIN",
+   "km": 4,
+   "fout": 0.25,
+   "ms": 11.780062199999929,
+   "mesh_ms": 6.256472200000099,
+   "punten": 7669,
+   "lijnen": 44
+  },
+  {
+   "vorm": "Delatin",
+   "km": 4,
+   "fout": 0.25,
+   "ms": 4.4076528000000055,
+   "mesh_ms": 0.001994799999965835,
+   "punten": 4071,
+   "lijnen": 38
+  },
+  {
+   "vorm": "current 200 m",
+   "km": 10,
+   "fout": null,
+   "ms": 1.8857111999999687,
+   "mesh_ms": 0.02257219999996778,
+   "punten": 4096,
+   "lijnen": 79
+  },
+  {
+   "vorm": "uniform 20 m",
+   "km": 10,
+   "fout": null,
+   "ms": 68.8989936,
+   "mesh_ms": 2.4821406000000024,
+   "punten": 393129,
+   "lijnen": 799
+  },
+  {
+   "vorm": "quadtree",
+   "km": 10,
+   "fout": 0.5,
+   "ms": 40.431956000000085,
+   "mesh_ms": 9.4324712000001,
+   "punten": 51344,
+   "lijnen": 2533
+  },
+  {
+   "vorm": "RTIN",
+   "km": 10,
+   "fout": 0.5,
+   "ms": 36.33720920000005,
+   "mesh_ms": 12.085400400000253,
+   "punten": 34669,
+   "lijnen": 285
+  },
+  {
+   "vorm": "Delatin",
+   "km": 10,
+   "fout": 0.5,
+   "ms": 16.270669799999904,
+   "mesh_ms": 0.006356800000139629,
+   "punten": 17219,
+   "lijnen": 215
+  },
+  {
+   "vorm": "current 200 m",
+   "km": 40,
+   "fout": null,
+   "ms": 9.155807999999888,
+   "mesh_ms": 0.16396660000000338,
+   "punten": 41616,
+   "lijnen": 241
+  },
+  {
+   "vorm": "uniform 20 m",
+   "km": 40,
+   "fout": null,
+   "ms": 481.5647702,
+   "mesh_ms": 24.317803600000026,
+   "punten": 4198401,
+   "lijnen": 3633
+  },
+  {
+   "vorm": "quadtree",
+   "km": 40,
+   "fout": 1,
+   "ms": 95.95107179999995,
+   "mesh_ms": 9.58893880000087,
+   "punten": 108332,
+   "lijnen": 7945
+  },
+  {
+   "vorm": "RTIN",
+   "km": 40,
+   "fout": 1,
+   "ms": 83.25903539999982,
+   "mesh_ms": 14.389679800001796,
+   "punten": 69708,
+   "lijnen": 1031
+  },
+  {
+   "vorm": "Delatin",
+   "km": 40,
+   "fout": 1,
+   "ms": 48.255208800000034,
+   "mesh_ms": 0.008509199999753036,
+   "punten": 31434,
+   "lijnen": 638
+  }
+ ],
+ "meta": {
+  "naam": "zoutkamperlaag",
+  "n": 2049,
+  "stap": 20,
+  "x0": 183210,
+  "y0": 586850,
+  "tegel": 257,
+  "tegels": 8,
+  "fouten": [
+   0.1,
+   0.25,
+   0.5,
+   1
+  ],
+  "metingen": 2365730,
+  "bytes": {
+   "z": 2387739,
+   "masker": 14076,
+   "200m": 35819,
+   "delatin-0.1": 5253109,
+   "delatin-0.25": 2333710,
+   "delatin-0.5": 1104404,
+   "delatin-1": 425022
+  },
+  "delatin_punten": {
+   "1": 31434,
+   "0.1": 333413,
+   "0.25": 155152,
+   "0.5": 76894
+  },
+  "bladen": [
+   "vaklodingenKB129_1110.nc",
+   "vaklodingenKB129_1312.nc",
+   "vaklodingenKB129_1514.nc",
+   "vaklodingenKB130_1110.nc",
+   "vaklodingenKB130_1312.nc",
+   "vaklodingenKB130_1514.nc",
+   "vaklodingenKB131_1110.nc",
+   "vaklodingenKB131_1312.nc",
+   "vaklodingenKB131_1514.nc",
+   "vaklodingenKB132_1110.nc",
+   "vaklodingenKB132_1312.nc",
+   "vaklodingenKB132_1514.nc",
+   "vaklodingenKB133_1110.nc",
+   "vaklodingenKB133_1312.nc"
+  ]
+ }
+}
