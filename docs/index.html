@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perf lab: depth contours</title>
+<style>
+  body { font: 15px/1.4 system-ui, sans-serif; margin: 16px; color: #111; background: #fff; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p.sub { color: #555; margin: 0 0 14px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+  select, input, button { font: inherit; padding: 8px 10px; }
+  button { background: #1f5fbf; color: #fff; border: 0; border-radius: 6px; min-width: 120px; }
+  button:disabled { background: #999; }
+  button.sec { background: #eee; color: #111; }
+  table { border-collapse: collapse; margin-top: 10px; font-variant-numeric: tabular-nums; }
+  th, td { border-bottom: 1px solid #ddd; padding: 5px 10px; text-align: right; }
+  th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+  td.best { font-weight: 600; color: #0b6b2e; }
+  #status { color: #555; min-height: 1.4em; }
+  #apparaat { color: #555; font-size: 13px; }
+  pre { background: #f4f4f4; padding: 8px; overflow: auto; font-size: 12px; white-space: pre-wrap; word-break: break-all; }
+</style>
+</head>
+<body>
+<h1>Depth contours: timing per raster form</h1>
+<p class="sub">Computes the depth lines for fixed views (2, 4, 10 and 40 km wide, plus 25% margin) from a 20 m survey,
+with each raster form, and shows the average time per view on this device.</p>
+<div class="bar">
+  <label>Area <select id="gebied"></select></label>
+  <label>Repeats <input id="herhaal" type="number" min="1" max="50" value="5" style="width:70px"></label>
+  <button id="meet" disabled>Measure</button>
+  <button id="kopie" class="sec" disabled>Copy results</button>
+</div>
+<div id="status">Loading…</div>
+<div id="apparaat"></div>
+<div id="uit"></div>
+<script type="module">
+import {laad, voorbereiden, meetAlles, BEELDEN, VORMEN} from './meten.mjs';
+
+const $ = (id) => document.getElementById(id);
+const status = (t) => { $('status').textContent = t; };
+const apparaat = {
+  agent: navigator.userAgent, cores: navigator.hardwareConcurrency || null,
+  geheugen_gb: navigator.deviceMemory || null, scherm: `${screen.width}x${screen.height}@${devicePixelRatio}`,
+};
+$('apparaat').textContent = `Device: ${apparaat.cores ?? '?'} cores, ${apparaat.geheugen_gb ?? '?'} GB, screen ${apparaat.scherm}. ${apparaat.agent}`;
+
+async function bron(naam) {
+  const r = await fetch('data/' + naam, {cache: 'no-cache'});
+  if (!r.ok) throw new Error(`${naam}: HTTP ${r.status}`);
+  if (!naam.endsWith('.gz')) return await r.arrayBuffer();
+  return await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+}
+
+let laatste = null;
+try {
+  const gebieden = await (await fetch('data/gebieden.json', {cache: 'no-cache'})).json();
+  for (const g of gebieden) $('gebied').add(new Option(g, g));
+  status(gebieden.length ? 'Ready. Press Measure (takes about a minute on a tablet).' : 'No data yet.');
+  $('meet').disabled = !gebieden.length;
+} catch (e) {
+  status('No data yet (' + e.message + ').');
+}
+
+$('meet').onclick = async () => {
+  $('meet').disabled = true; $('kopie').disabled = true; $('uit').innerHTML = '';
+  try {
+    const naam = $('gebied').value, herhaal = Math.max(1, Math.min(50, +$('herhaal').value || 5));
+    status('Downloading data…');
+    const t0 = performance.now();
+    const D = await laad(bron, naam);
+    const laden = performance.now() - t0;
+    status('Preparing (RTIN and quadtree errors per tile)…');
+    await new Promise(r => setTimeout(r, 30));
+    const voor = voorbereiden(D);
+    let n = 0;
+    const rijen = await meetAlles(D, {herhaal, log: (r) => status(`Measured ${++n}/${BEELDEN.length * VORMEN.length}: ${r.km} km, ${r.vorm}`)});
+    laatste = {gebied: naam, herhaal, apparaat, laden_ms: Math.round(laden), voorbereiding: voor,
+               tijd: new Date().toISOString(), rijen: rijen.map(({stukken, ...r}) => r)};
+    toon(laatste);
+    status(`Done. Download and unpack ${Math.round(laden)} ms; preparation RTIN ${Math.round(voor.rtin_ms)} ms, ` +
+           `quadtree ${Math.round(voor.quadtree_ms)} ms (once per load).`);
+    $('kopie').disabled = false;
+  } catch (e) {
+    status('Error: ' + e.message);
+  } finally {
+    $('meet').disabled = false;
+  }
+};
+
+function toon(m) {
+  let h = '<table><tr><th>View</th><th>Form</th><th>Tolerance (m)</th><th>Total ms</th><th>of which mesh</th><th>Points in view</th><th>Lines</th></tr>';
+  for (const km of BEELDEN) {
+    const rij = m.rijen.filter(r => r.km === km);
+    const best = Math.min(...rij.filter(r => r.vorm !== 'current 200 m').map(r => r.ms));
+    for (const r of rij) {
+      h += `<tr><td>${km} km</td><td>${r.vorm}</td><td>${r.fout ?? ''}</td>` +
+           `<td class="${r.ms === best ? 'best' : ''}">${r.ms.toFixed(1)}</td><td>${r.mesh_ms.toFixed(1)}</td>` +
+           `<td>${Math.round(r.punten).toLocaleString()}</td><td>${r.lijnen}</td></tr>`;
+    }
+  }
+  $('uit').innerHTML = h + '</table><p class="sub">Green: fastest 20 m form for that view. ' +
+    '"current 200 m" is the present 200 m grid, for comparison.</p>';
+}
+
+$('kopie').onclick = async () => {
+  const tekst = JSON.stringify(laatste);
+  try { await navigator.clipboard.writeText(tekst); status('Results copied. Paste them in the chat.'); }
+  catch { $('uit').insertAdjacentHTML('beforeend', `<pre>${tekst.replace(/</g, '&lt;')}</pre>`); status('Copy failed; select the text below.'); }
+};
+</script>
+</body>
+</html>
