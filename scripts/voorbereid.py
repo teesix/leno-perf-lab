@@ -19,6 +19,9 @@ from pydelatin import Delatin
 
 TEGEL = 257
 FOUTEN = [0.1, 0.25, 0.5, 1.0]
+# Mesh A: foutgrens per diepte. Boven ONDIEP (m NAP: platen en ondiep water) wordt de hoogte REK keer uitgerekt,
+# zodat een foutgrens van 1 m daar 0,25 m wordt; dieper blijft 1 m.
+ONDIEP, REK, FOUT_A = -4.0, 4.0, 1.0
 UIT = "docs/data"
 
 
@@ -64,7 +67,23 @@ def main(pad):
         grootte[f"delatin-{fout:g}"] = schrijf(f"{naam}-delatin-{fout:g}.bin.gz", np.concatenate(stukken))
         tellingen[f"{fout:g}"] = nv_tot
         print(f"{naam}: delatin {fout} m: {nv_tot} punten", file=sys.stderr)
-    json.dump({"naam": naam, "n": n, "stap": float(d["stap"]), "x0": float(d["x0"]), "y0": float(d["y0"]),
+    # mesh A
+    rek = np.where(z > ONDIEP, ONDIEP + REK * (z - ONDIEP), z)
+    stukken = [np.array([nt * nt], dtype="<u4")]
+    nv_a = 0
+    for ti in range(nt):
+        for tj in range(nt):
+            sub = rek[ti * 256:ti * 256 + TEGEL, tj * 256:tj * 256 + TEGEL].astype(np.float32)
+            m = Delatin(sub, max_error=FOUT_A)
+            v = m.vertices[:, :2].astype(np.int64)
+            v[:, 1] = TEGEL - 1 - v[:, 1]
+            t = m.triangles.astype("<u4")
+            stukken += [np.array([len(v), len(t)], dtype="<u4"), v.astype("<u4").ravel(), t.ravel()]
+            nv_a += len(v)
+    grootte["delatin-A"] = schrijf(f"{naam}-delatin-A.bin.gz", np.concatenate(stukken))
+    tellingen["A"] = nv_a
+    print(f"{naam}: delatin A (0,25 m boven {ONDIEP} m NAP, anders 1 m): {nv_a} punten", file=sys.stderr)
+    json.dump({"naam": naam, "mesh_a": {"ondiep": ONDIEP, "rek": REK, "fout": FOUT_A}, "n": n, "stap": float(d["stap"]), "x0": float(d["x0"]), "y0": float(d["y0"]),
                "tegel": TEGEL, "tegels": nt, "fouten": FOUTEN, "metingen": int(masker.sum()),
                "bytes": grootte, "delatin_punten": tellingen,
                "bladen": [str(b) for b in d["bladen"]]},

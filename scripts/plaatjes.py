@@ -24,7 +24,7 @@ h = round(10000 / meta["stap"] / 2)      # het beeld zelf, zonder de marge
 a, b = m - h, m + h
 bg = np.where(ok, z, np.nan)[a:b + 1, a:b + 1]
 vormen = list(lijnen)
-fig, ax = plt.subplots(2, 3, figsize=(15, 10.4), dpi=110)
+fig, ax = plt.subplots(2, 4, figsize=(20, 10.4), dpi=110)
 for k, as_ in enumerate(ax.flat):
     as_.set_xticks([]); as_.set_yticks([])
     if k >= len(vormen):
@@ -38,7 +38,7 @@ for k, as_ in enumerate(ax.flat):
         as_.plot(p[:, 0], p[:, 1], lw=0.7, color="#d62728" if abs(l["niv"]) == 2 else "#111111")
     as_.set_xlim(a, b); as_.set_ylim(a, b)
     r = tijd.get((v, 10), {})
-    fout = {"quadtree": 0.5, "RTIN": 0.5, "Delatin": 0.5}.get(v)
+    fout = {"quadtree": 0.5, "RTIN": 0.5, "Delatin": 0.5, "Delatin A": "0,25/1"}.get(v)
     sub = f" (fout {fout} m)" if fout else ""
     extra = f": {r.get('punten', 0):,} punten, {r.get('ms', 0):.0f} ms".replace(",", ".") if not tijdstip else ""
     as_.set_title(f"{v}{sub}{extra}", fontsize=10)

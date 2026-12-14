@@ -8,7 +8,7 @@ import {contour, koppel} from './lijnen.mjs';
 export const BEELDEN = [2, 4, 10, 40];                     // km, breedte van het beeld
 export const FOUT_BIJ = {2: 0.1, 4: 0.25, 10: 0.5, 40: 1.0}; // foutgrens (m) die bij die zoom past
 export const NIVEAUS = [0, -1.8, -2, -5];                  // m NAP, vier dieptelijnen
-export const VORMEN = ['current 200 m', 'uniform 20 m', 'quadtree', 'RTIN', 'Delatin'];
+export const VORMEN = ['current 200 m', 'uniform 20 m', 'quadtree', 'RTIN', 'Delatin', 'Delatin A'];
 const nu = () => performance.now();
 
 /** bron(naam) geeft een (uitgepakte) ArrayBuffer van docs/proef/data/<naam>. */
@@ -21,7 +21,7 @@ export async function laad(bron, naam) {
     const z2i = new Int16Array(await bron(`${naam}-200m.bin.gz`)), z200 = new Float32Array(k * k);
     for (let i = 0; i < z200.length; i++) z200[i] = z2i[i] === -32768 ? NaN : z2i[i] / 100;
     const delatin = {};
-    for (const f of meta.fouten) {
+    for (const f of [...meta.fouten, ...(meta.mesh_a ? ['A'] : [])]) {
         const a = new Uint32Array(await bron(`${naam}-delatin-${f}.bin.gz`));
         let p = 1; const tegels = [];
         for (let q = 0; q < a[0]; q++) {
@@ -63,6 +63,7 @@ export function voorbereiden(D) {
 function tegelMesh(D, vorm, q, fout) {
     if (vorm === 'RTIN') return D.rtin.mesh(D.rtinF[q], fout);
     if (vorm === 'quadtree') return quadMesh(D.quadF[q], D.meta.tegel, fout, D.qIndex);
+    if (vorm === 'Delatin A') return D.delatin.A[q];      // één mesh, foutgrens per diepte
     return D.delatin[fout][q];
 }
 
@@ -78,6 +79,7 @@ export function tellen(D) {
         }
         uit.fouten[f] = r;
     }
+    if (D.delatin.A) uit.delatin_A = D.delatin.A.reduce((a, m) => a + m.v.length / 2, 0);
     return uit;
 }
 
@@ -133,13 +135,14 @@ export function meetBeeld(D, km, vorm, {fout = FOUT_BIJ[km], lijnen = false, niv
             if (lijnen) for (const x of l) stukken.push({niv: niveaus[w], punten: x.punten});
         });
     }
-    return {vorm, km, fout: vorm.startsWith('current') || vorm.startsWith('uniform') ? null : fout,
+    return {vorm, km, fout: vorm.startsWith('current') || vorm.startsWith('uniform') ? null : vorm === 'Delatin A' ? '0.25/1' : fout,
             ms: nu() - t0, mesh_ms: tMesh, punten, lijnen: res.reduce((a, b) => a + b, 0), stukken: lijnen ? stukken : undefined};
 }
 
 /** Proef 2: elk beeld herhaald meten, gemiddelde tijd. log(tekst) voor voortgang. */
 export async function meetAlles(D, {herhaal = 5, log = () => {}, vormen = VORMEN, beelden = BEELDEN} = {}) {
     const uit = [];
+    if (!D.delatin.A) vormen = vormen.filter(v => v !== 'Delatin A');
     for (const km of beelden) for (const vorm of vormen) {
         meetBeeld(D, km, vorm);                          // opwarmen
         let ms = 0, mesh = 0, r;

@@ -27,6 +27,6 @@ if (wlBestand) {
     zetWaterstand(D, wl); niveaus = [2, 5]; achter = '-' + tijd.replace(/[^0-9T]/g, '');
 }
 const plaatjes = {tijd: tijd || null, lijnen: {}};
-for (const vorm of ['current 200 m', 'uniform 20 m', 'quadtree', 'RTIN', 'Delatin'])
+for (const vorm of ['current 200 m', 'uniform 20 m', 'quadtree', 'RTIN', 'Delatin', 'Delatin A'])
     plaatjes.lijnen[vorm] = meetBeeld(D, 10, vorm, {lijnen: true, niveaus}).stukken;
 writeFileSync(`${uit}/${naam}${achter}-lijnen.json`, JSON.stringify(plaatjes));
