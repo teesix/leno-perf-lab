@@ -29,6 +29,7 @@ with each raster form, and shows the average time per view on this device.</p>
 <div class="bar">
   <label>Area <select id="gebied"></select></label>
   <label>Repeats <input id="herhaal" type="number" min="1" max="50" value="5" style="width:70px"></label>
+  <label><input id="koud" type="checkbox" checked> Fresh download (skip browser cache)</label>
   <button id="meet" disabled>Measure</button>
   <button id="kopie" class="sec" disabled>Copy results</button>
 </div>
@@ -51,7 +52,7 @@ $('apparaat').textContent = `Device: ${apparaat.cores ?? '?'} cores, ${apparaat.
 let bestanden = [];
 async function bron(naam) {
   const t0 = performance.now();
-  const r = await fetch('data/' + naam, {cache: 'no-cache'});
+  const r = await fetch('data/' + naam, {cache: $('koud').checked ? 'reload' : 'no-cache'});
   if (!r.ok) throw new Error(`${naam}: HTTP ${r.status}`);
   const ruw = await r.arrayBuffer();
   const t1 = performance.now();
@@ -90,13 +91,16 @@ $('meet').onclick = async () => {
     const voor = voorbereiden(D);
     let n = 0;
     const rijen = await meetAlles(D, {herhaal, log: (r) => status(`Measured ${++n}/${BEELDEN.length * VORMEN.length}: ${r.km} km, ${r.vorm}`)});
-    laatste = {gebied: naam, herhaal, apparaat, laden_ms: Math.round(laden),
+    laatste = {gebied: naam, herhaal, apparaat, laden_ms: Math.round(laden), vers: $('koud').checked,
                laden: {net_ms: bestanden.reduce((a, b) => a + b.net_ms, 0), uitpak_ms: bestanden.reduce((a, b) => a + b.uitpak_ms, 0),
                        over_net_kb: bestanden.reduce((a, b) => a + (b.over_net_kb ?? 0), 0), bestanden},
                voorbereiding: voor,
                tijd: new Date().toISOString(), rijen: rijen.map(({stukken, ...r}) => r)};
     toon(laatste);
-    status(`Done. Download and unpack ${Math.round(laden)} ms; preparation RTIN ${Math.round(voor.rtin_ms)} ms, ` +
+    $('uit').insertAdjacentHTML('beforeend', '<h3>Load per file</h3><table><tr><th>File</th><th>Size (kB)</th><th>Over network (kB)</th><th>Source</th><th>Network ms</th><th>Unpack ms</th></tr>' +
+      laatste.laden.bestanden.map(b => `<tr><td>${b.naam}</td><td>${b.kb}</td><td>${b.over_net_kb ?? '?'}</td><td>${b.bron}</td><td>${b.net_ms}</td><td>${b.uitpak_ms}</td></tr>`).join('') + '</table>');
+    const L = laatste.laden;
+    status(`Done. Load ${Math.round(laden)} ms (network ${L.net_ms} ms for ${Math.round(L.over_net_kb / 1024 * 10) / 10} MB, unpack ${L.uitpak_ms} ms); preparation RTIN ${Math.round(voor.rtin_ms)} ms, ` +
            `quadtree ${Math.round(voor.quadtree_ms)} ms (once per load).`);
     $('kopie').disabled = false;
   } catch (e) {
