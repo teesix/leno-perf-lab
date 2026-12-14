@@ -34,6 +34,15 @@ export async function laad(bron, naam) {
     return {meta, n, k, z, ok, z200, delatin};
 }
 
+/** Waterstand op een moment (m, n x n, of null): de lijnen gaan dan over waterdiepte = waterstand - bodem,
+ *  en de niveaus zijn dieptes (2 = 2 m water). Zonder waterstand: bodem t.o.v. NAP. */
+export function zetWaterstand(D, wl) { D.wl = wl; }
+const hoogte = (D, k) => D.wl ? D.wl[k] - D.z[k] : D.z[k];
+const hoogte200 = (D, i, j) => {
+    const z = D.z200[i * D.k + j];
+    return D.wl ? D.wl[(i * 10 + 5) * D.n + j * 10 + 5] - z : z;
+};
+
 /** Eenmalig na het laden: RTIN- en quadtree-fouten per tegel. */
 export function voorbereiden(D) {
     const {meta, n, z} = D, s = meta.tegel, nt = meta.tegels;
@@ -86,7 +95,7 @@ export function meetBeeld(D, km, vorm, {fout = FOUT_BIJ[km], lijnen = false, niv
         const veld = new Float32Array(w * w);
         for (let i = 0; i < w; i++) for (let j = 0; j < w; j++) {
             const k = (a + i) * N + a + j;
-            veld[i * w + j] = grof ? D.z200[k] : (D.ok[k] ? D.z[k] : NaN);
+            veld[i * w + j] = grof ? hoogte200(D, a + i, a + j) : (D.ok[k] ? hoogte(D, k) : NaN);
         }
         tMesh = nu() - t0; punten = w * w;
         for (const niv of niveaus) {
@@ -104,7 +113,7 @@ export function meetBeeld(D, km, vorm, {fout = FOUT_BIJ[km], lijnen = false, niv
                 const nv = mesh.v.length / 2, gx = new Float64Array(nv), gy = new Float64Array(nv), hh = new Float32Array(nv), ok = new Uint8Array(nv);
                 for (let p = 0; p < nv; p++) {
                     const x = tj * s + mesh.v[2 * p], y = ti * s + mesh.v[2 * p + 1], k = y * n + x;
-                    gx[p] = x; gy[p] = y; hh[p] = D.z[k]; ok[p] = D.ok[k];
+                    gx[p] = x; gy[p] = y; hh[p] = hoogte(D, k); ok[p] = D.ok[k];
                 }
                 // alleen driehoeken die het beeld raken
                 const t = [];
