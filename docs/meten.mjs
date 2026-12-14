@@ -5,10 +5,11 @@
 import {Rtin, quadFouten, quadMesh, driehoekContour} from './vormen.mjs';
 import {contour, koppel} from './lijnen.mjs';
 
-export const BEELDEN = [2, 4, 10, 40];                     // km, breedte van het beeld
-export const FOUT_BIJ = {2: 0.1, 4: 0.25, 10: 0.5, 40: 1.0}; // foutgrens (m) die bij die zoom past
+export const BEELDEN = [2, 4, 10, 20, 40];                     // km, breedte van het beeld
+export const FOUT_BIJ = {2: 0.1, 4: 0.25, 10: 0.5, 20: 1.0, 40: 1.0}; // foutgrens (m) die bij die zoom past
 export const NIVEAUS = [0, -1.8, -2, -5];                  // m NAP, vier dieptelijnen
-export const VORMEN = ['current 200 m', 'uniform 20 m', 'quadtree', 'RTIN', 'Delatin', 'Delatin A'];
+// 'uniform 40 m' enz.: het 20 m-raster met punten overgeslagen (elke 2e, 4e, 8e cel), zonder middelen
+export const VORMEN = ['current 200 m', 'uniform 20 m', 'uniform 40 m', 'uniform 80 m', 'uniform 160 m', 'quadtree', 'RTIN', 'Delatin', 'Delatin A'];
 const nu = () => performance.now();
 
 /** bron(naam) geeft een (uitgepakte) ArrayBuffer van docs/proef/data/<naam>. */
@@ -91,19 +92,23 @@ export function meetBeeld(D, km, vorm, {fout = FOUT_BIJ[km], lijnen = false, niv
     const t0 = nu();
     let stukken = [], punten = 0, tMesh = 0;
     const res = [];
-    if (vorm === 'current 200 m' || vorm === 'uniform 20 m') {
-        const grof = vorm === 'current 200 m', f = grof ? 10 : 1, N = grof ? D.k : n;
-        const a = Math.max(0, Math.floor(i0 / f)), b = Math.min(N - 1, Math.ceil(i1 / f)), w = b - a + 1;
+    if (vorm === 'current 200 m' || vorm.startsWith('uniform')) {
+        const grof = vorm === 'current 200 m', st = grof ? 1 : Math.round(parseInt(vorm.slice(8)) / 20);
+        const f = grof ? 10 : st, N = grof ? D.k : n;
+        const a0 = grof ? Math.max(0, Math.floor(i0 / 10)) : Math.max(0, Math.floor(i0 / st) * st);
+        const b0 = grof ? Math.min(N - 1, Math.ceil(i1 / 10)) : Math.min(N - 1, Math.ceil(i1 / st) * st);
+        const w = grof ? b0 - a0 + 1 : Math.floor((b0 - a0) / st) + 1, a = grof ? a0 : a0 / st;
         const veld = new Float32Array(w * w);
         for (let i = 0; i < w; i++) for (let j = 0; j < w; j++) {
-            const k = (a + i) * N + a + j;
-            veld[i * w + j] = grof ? hoogte200(D, a + i, a + j) : (D.ok[k] ? hoogte(D, k) : NaN);
+            if (grof) { veld[i * w + j] = hoogte200(D, a0 + i, a0 + j); continue; }
+            const k = (a0 + i * st) * N + a0 + j * st;
+            veld[i * w + j] = D.ok[k] ? hoogte(D, k) : NaN;
         }
         tMesh = nu() - t0; punten = w * w;
         for (const niv of niveaus) {
             const s = contour(veld, w, w, niv);
             res.push(koppel(s).length);
-            if (lijnen) for (const l of koppel(s)) stukken.push({niv, punten: l.punten.map(([x, y]) => [(a + x) * f, (a + y) * f])});
+            if (lijnen) for (const l of koppel(s)) stukken.push({niv, gesloten: l.gesloten, punten: l.punten.map(([x, y]) => [(a + x) * f, (a + y) * f])});
         }
     } else {
         const s = D.meta.tegel - 1, nt = D.meta.tegels, per = niveaus.map(() => []);
@@ -132,7 +137,7 @@ export function meetBeeld(D, km, vorm, {fout = FOUT_BIJ[km], lijnen = false, niv
         per.forEach((s, w) => {
             const l = koppel(s);
             res.push(l.length);
-            if (lijnen) for (const x of l) stukken.push({niv: niveaus[w], punten: x.punten});
+            if (lijnen) for (const x of l) stukken.push({niv: niveaus[w], gesloten: x.gesloten, punten: x.punten});
         });
     }
     return {vorm, km, fout: vorm.startsWith('current') || vorm.startsWith('uniform') ? null : vorm === 'Delatin A' ? '0.25/1' : fout,
