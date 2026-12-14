@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rekentijd tegen schaal</title>
+<meta name="claude:search" content="Interactieve grafiek van de verwachte rekentijd voor dieptelijnen op een tablet tegen de beeldbreedte, tot 150 km. Een schakelaar kiest tussen een doorlopende regel met twee waarden in pixels per punt en versleepbare ankers, of losse drempels op de x-as. Drie gestapelde strips tonen de stap in meters, de pixels per punt en de rekentijd, met ter vergelijking een vast raster van 20 m en 200 m.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#191919,#efefef);--mut:light-dark(#666,#9c9c9c);--grid:light-dark(#e8e8e6,#333331);--plane:light-dark(#d8d8d4,#2a2a28);
+--uit:light-dark(#00a383,#00b894);--u20:light-dark(#257de0,#338ced);--r200:light-dark(#f47230,#e76624);--acc:#ffe600}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:20px 16px 40px}
+h1{font-weight:500;font-size:clamp(24px,4vw,36px);line-height:1.1;margin:0 0 6px}
+p{margin:0 0 12px;max-width:70ch;color:var(--mut)}
+.fig{background:var(--plane);border-radius:4px;padding:12px 8px 6px}
+svg{display:block;width:100%;font:13px "Hanken Grotesk",system-ui,sans-serif}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px 28px;margin:18px 0}
+label{display:block;font-size:14px}
+label b{font-weight:600;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:44px;accent-color:var(--uit)}
+input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.kpi{display:flex;flex-wrap:wrap;gap:8px 28px;margin:4px 0 14px;font-variant-numeric:tabular-nums}
+.kpi div{font-size:14px;color:var(--mut)}.kpi b{display:block;font-size:26px;font-weight:500;color:var(--ink)}
+.knop{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+button{font:inherit;font-size:14px;min-height:44px;padding:0 14px;border-radius:4px;border:1px solid var(--grid);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc)}
+small{color:var(--mut);font-size:13px}
+.rb{display:flex;align-items:center;gap:8px;min-height:44px;margin-right:12px}.rb input{width:20px;height:20px}
+[hidden]{display:none!important}
+table{border-collapse:collapse;margin:8px 0 10px;font-variant-numeric:tabular-nums}th{font-size:14px;font-weight:600;text-align:start;color:var(--mut);padding:4px 10px 4px 0}td{padding:4px 10px 4px 0;vertical-align:middle}td input{font:inherit;font-size:16px;width:7.5em;min-height:40px;padding:0 8px;border:1px solid var(--grid);border-radius:4px;background:var(--bg);color:var(--ink)}td button{min-height:40px}.eff{font-size:14px;max-width:24em}.eff[data-k=geen]{color:var(--r200)}.eff[data-k=nooit]{color:#d33}.eff[data-k=deel]{color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+<h1>Rekentijd tegen beeldbreedte: zelf de curve vormgeven</h1>
+<p>X-as: beeldbreedte op de tablet in meters (1177 px breed), tot 150 km (hele Waddenzee). Onder: verwachte rekentijd per herberekening, afgeleid uit de tabletmetingen van 14-12 (Vlie). Erboven: de stap in meters en het aantal schermpixels per punt dat eruit volgt. Drie manieren om het in te stellen: de rekentijd zelf, het detail, of losse drempels.</p>
+<div class="knop"><label class="rb"><input type="radio" name="modus" value="budget" checked> Tabel: max rekentijd per bereik</label><label class="rb"><input type="radio" name="modus" value="regel"> Detail als instelling</label><label class="rb"><input type="radio" name="modus" value="drempel"> Losse drempels</label></div>
+<div id="budgetctl">
+<p>Per rij een bereik van beeldbreedte met een maximale rekentijd. Per beeldbreedte wordt de kleinste stap (20 m × n) gekozen die onder het maximum van die rij blijft; in een volgende rij mag de stap dus ook weer fijner worden. De grenzen zijn ook op de x-as te verslepen.</p>
+<div class="scroll"><table id="ztab"><thead><tr><th>Van</th><th>Tot (m)</th><th>Max (ms)</th><th></th><th>Effect</th></tr></thead><tbody id="zones"></tbody></table></div>
+<div class="knop"><button id="zplus">+ rij</button><button id="zstd">Standaard herstellen</button><label class="rb" hidden><input id="zglad" type="checkbox"> Vloeiende overgang</label></div>
+<div class="knop" id="bvoorb"></div>
+</div>
+<div id="regelctl">
+<p>Twee waarden in pixels per punt, elk met een anker op de x-as. Tot het anker <b>in</b> geldt detail ingezoomd, vanaf het anker <b>uit</b> geldt detail uitgezoomd, daartussen gaat het geleidelijk over. De stap is de kleinste 20 m × n die minstens zoveel pixels per punt geeft. Sleep de ankers op de x-as of gebruik de schuiven.</p>
+<div class="ctl">
+<label for="pin">Detail ingezoomd: <b id="pin-v"></b> px per punt<input id="pin" type="range" min="1" max="20" step="0.1" value="4.7"></label>
+<label for="puit">Detail uitgezoomd: <b id="puit-v"></b> px per punt<input id="puit" type="range" min="1" max="20" step="0.1" value="4.7"></label>
+<label for="ain">Anker in: <b id="ain-v"></b><input id="ain" type="range" min="0" max="1000" step="1"></label>
+<label for="auit">Anker uit: <b id="auit-v"></b><input id="auit" type="range" min="0" max="1000" step="1"></label>
+</div>
+<div class="knop" id="voorb"></div>
+</div>
+<div id="drempelctl">
+<p>Sleep de 15 schuifjes op de x-as, over de hele as vanaf 500 m: vanaf elke drempel wordt elk 2e, 3e, 4e … 16e punt van het 20 m-raster gebruikt. Een schuifje duwt zijn buren mee.</p>
+<div class="knop"><button id="min">− drempel</button><button id="plus">+ drempel</button><button id="reset">Beginwaarden</button><label class="rb"><input id="groei" type="checkbox"> Na de laatste drempel traploos meegroeien</label></div>
+</div>
+<div class="kpi" id="kpi"></div>
+<div class="fig"><svg id="g" height="620" role="img" aria-label="Stap, pixels per punt en rekentijd tegen beeldbreedte"></svg></div>
+<div class="kpi" id="lijst"></div>
+<small>Waarden zijn geschat: de rekentijd hangt af van het aantal punten in beeld. Elk n-de punt kost evenveel als alle punten op een n keer smaller beeld, met een toeslag n^0,3 voor de grovere lijnen (past op de gemeten combinaties 10 km met 40 m en 20 km met 80 m). De lijnen voor 20 m en 200 m zijn gemeten en boven 20 km (20 m) en 40 km (200 m) doorgetrokken met het kwadraat van de breedte. De gemeten 40 km-punten liggen lager omdat het meetgebied daar te klein was (41 km).</small>
+</main>
+<script>
+{
+const PX=1177, WMIN=500, WMAX=150000;
+const MW=[2000,4000,10000,20000,40000];
+const U20=[20.1,39.1,212.2,801,2049], R200=[1.64,2.03,4.49,18.5,47.3];
+const T250=(67.2+90.2)/2, P250=PX/250;
+const $=id=>document.getElementById(id), lg=Math.log;
+function interp(w,xs,ys){
+  const n=xs.length;
+  if(w>=xs[n-1]) return ys[n-1]*(w/xs[n-1])**2;
+  if(w<=xs[0]) return ys[0]*(w/xs[0])**1;
+  let i=0; while(w>xs[i+1]) i++;
+  const f=(lg(w)-lg(xs[i]))/(lg(xs[i+1])-lg(xs[i]));
+  return Math.exp(lg(ys[i])+f*(lg(ys[i+1])-lg(ys[i])));
+}
+const u20=w=>interp(w,MW.slice(0,4),U20.slice(0,4)), r200=w=>interp(w,MW,R200);
+const rnd=w=>{const k=10**(Math.floor(Math.log10(w))-1);return Math.round(w/k)*k;};
+const posW=v=>rnd(Math.exp(lg(WMIN)+v/1000*(lg(WMAX)-lg(WMIN))));
+const wPos=w=>Math.round((lg(w)-lg(WMIN))/(lg(WMAX)-lg(WMIN))*1000);
+const BEGIN=Array.from({length:15},(_,i)=>rnd(2000*(60)**(i/14)));
+let dr=BEGIN.slice(), an=[5000,40000], zg=[10000,30000,80000], zbud=[80,60,40,30];
+const STD=[[10000,30000,80000],[80,60,40,30]];
+const ZNAAM=['Ingezoomd','Middel','Overzicht','Hele Wadden'];
+const BMIN=2,BMAX=500, bPos=b=>Math.round((lg(b)-lg(BMIN))/(lg(BMAX)-lg(BMIN))*1000), posB=v=>{const b=Math.exp(lg(BMIN)+v/1000*(lg(BMAX)-lg(BMIN)));return b<10?Math.round(b*2)/2:Math.round(b);};
+try{const o=JSON.parse(localStorage.getItem('drempels15'));if(Array.isArray(o)&&o.length&&o.every(Number.isFinite))dr=o;}catch(e){}
+const bewaar=()=>{try{localStorage.setItem('drempels15',JSON.stringify(dr));}catch(e){}};
+const modus=()=>document.querySelector('input[name=modus]:checked').value;
+function ppIn(w){
+  const pi=+$('pin').value, pu=+$('puit').value, f=Math.min(1,Math.max(0,(lg(w)-lg(an[0]))/(lg(an[1])-lg(an[0]))));
+  return Math.exp((1-f)*lg(pi)+f*lg(pu));
+}
+// Rekentijd met elke n-de punt: evenveel punten als alle punten op een n keer smaller beeld,
+// met een toeslag n^0,3 voor de grovere lijnen (past op de tabletmetingen: 10 km/40 m en 20 km/80 m).
+const tn=(w,n)=>u20(w/n)*n**0.3;
+function budget(w){
+  if(!$('zglad').checked){let i=0; for(const g of zg) if(w>=g) i++; return zbud[i];}
+  const rand=[WMIN,...zg,WMAX], mid=zbud.map((_,i)=>Math.sqrt(rand[i]*rand[i+1]));
+  if(w<=mid[0]) return zbud[0]; if(w>=mid[mid.length-1]) return zbud[zbud.length-1];
+  let i=0; while(w>mid[i+1]) i++;
+  const f=(lg(w)-lg(mid[i]))/(lg(mid[i+1])-lg(mid[i])); return Math.exp((1-f)*lg(zbud[i])+f*lg(zbud[i+1]));
+}
+function zoneCtl(){
+  $('zones').innerHTML=zbud.map((b,i)=>`<tr><td id="zv${i}"></td><td>${i<zg.length?`<input id="zg${i}" data-g="${i}" type="number" min="500" max="150000" step="100" value="${zg[i]}">`:'150.000'}</td><td><input id="zb${i}" data-z="${i}" type="number" min="0.5" max="10000" step="0.5" value="${b}"></td><td>${zbud.length>1?`<button data-x="${i}" aria-label="Rij weg">×</button>`:''}</td><td id="ze${i}" class="eff"></td></tr>`).join('');
+}
+function model(w){
+  const mpp=w/PX; let n=1, gevraagd=null;
+  if(modus()==='budget'){ const B=budget(w), nmax=Math.max(1,Math.floor(w/200)); while(tn(w,n)>B&&n<nmax) n++; }   // grofste stap: minstens 10 punten over het beeld
+  else if(modus()==='regel'){ gevraagd=ppIn(w); n=Math.max(1,Math.ceil(gevraagd*mpp/20)); }
+  else { for(const d of dr) if(w>=d) n++;
+    const l=dr[dr.length-1];
+    if($('groei').checked&&w>l){const per=l/(20*(dr.length+1)); n=Math.max(n,Math.ceil(w/(20*per)));} }
+  const pe=20*n/mpp;
+  return {n, stap:20*n, pe, gevraagd, t:tn(w,n)};
+}
+const fm=w=>Math.round(w).toLocaleString('nl-NL')+' m';
+const nl=(x,d=1)=>x.toFixed(d).replace('.',',');
+const ms=t=>t<10?nl(t):Math.round(t).toLocaleString('nl-NL');
+const VB=[['Vlak 4,7',4.7,4.7,5000,40000],['Detail ingezoomd, snel uitgezoomd: 2,5 → 10',2.5,10,5000,40000],['Pi: 6 → 12',6,12,5000,40000],['Vroeg grof: 4,7 → 12 over 2–20 km',4.7,12,2000,20000]];
+$('voorb').innerHTML=VB.map((v,i)=>`<button data-v="${i}">${v[0]}</button>`).join('');
+$('voorb').onclick=e=>{const b=e.target.closest('button'); if(!b) return; const v=VB[+b.dataset.v];
+  $('pin').value=v[1];$('puit').value=v[2];an=[v[3],v[4]];draw();};
+const svg=$('g'); let hoverW=null, sleep=-1, G={};
+function draw(){
+  const md=modus(), r=md==='regel', bu=md==='budget';
+  $('regelctl').hidden=!r; $('budgetctl').hidden=!bu; $('drempelctl').hidden=md!=='drempel'; $('lijst').hidden=md!=='drempel';
+  $('ain').value=wPos(an[0]); $('auit').value=wPos(an[1]);
+  $('pin-v').textContent=nl(+$('pin').value); $('puit-v').textContent=nl(+$('puit').value);
+  $('ain-v').textContent=fm(an[0]); $('auit-v').textContent=fm(an[1]);
+  const W=svg.clientWidth, H=620, L=58, R=16, T1=12, H1=90, T3=T1+H1+40, H3=80, T2=T3+H3+34, AX=H-56, H2=AX-T2;
+  const X=w=>L+(lg(w)-lg(WMIN))/(lg(WMAX)-lg(WMIN))*(W-L-R);
+  const Xi=x=>Math.exp(lg(WMIN)+(x-L)/(W-L-R)*(lg(WMAX)-lg(WMIN)));
+  const YMIN=1,YMAX=100000, Y=t=>T2+H2-(lg(Math.min(YMAX,Math.max(YMIN,t)))-lg(YMIN))/(lg(YMAX)-lg(YMIN))*H2;
+  G={Xi,L,R};
+  const N=Math.max(300,Math.round(W*2)), pts=[];
+  for(let i=0;i<=N;i++){const w=Math.exp(lg(WMIN)+i/N*(lg(WMAX)-lg(WMIN)));pts.push([w,model(w)]);}
+  if(bu){ if($('zones').children.length!==zbud.length) zoneCtl();
+    const rand=[WMIN,...zg,WMAX];
+    zbud.forEach((b,i)=>{
+      const rij=pts.filter(([w])=>w>=rand[i]&&w<rand[i+1]); let alle=0,nooit=0,van=null,tot=null;
+      for(const [w,m] of rij){ if(m.n===1) alle++; else if(van===null) van=w; if(m.t>b*1.001){nooit++; if(tot===null) tot=w;} }
+      const el=$('ze'+i); let t,k;
+      if(!rij.length){t='';k='';}
+      else if(alle===rij.length){t='geen effect: alle punten blijven (kost hier max '+ms(Math.max(...rij.map(r=>r[1].t)))+' ms)';k='geen';}
+      else if(nooit){t='niet haalbaar vanaf '+fm(tot)+': ook de grofste stap (10 punten over het beeld) kost meer';k='nooit';}
+      else if(alle){t='werkt vanaf '+fm(van)+'; daaronder alle punten';k='deel';}
+      else {t='werkt op het hele bereik';k='ok';}
+      el.textContent=t; el.dataset.k=k;
+      $('zv'+i).textContent=i?Math.round(zg[i-1]).toLocaleString('nl-NL'):'500'; const g=$('zg'+i); if(g&&document.activeElement!==g) g.value=zg[i];}); }
+  const SMAX=Math.max(120,Math.ceil(Math.max(...pts.map(p=>p[1].stap))/100)*100), Ys=st=>T1+H1-(st-20)/(SMAX-20)*H1;
+  const PMAX=Math.max(8,Math.ceil(Math.max(...pts.map(p=>Math.max(p[1].pe,p[1].gevraagd||0)))/4)*4), Yp=p=>T3+H3-Math.min(p,PMAX)/PMAX*H3;
+  const path=(f,y)=>pts.map(([w,m],i)=>(i?'L':'M')+X(w).toFixed(1)+','+y(f(w,m)).toFixed(1)).join('');
+  let h='';
+  for(const w of (W<500?[500,1000,2000,5000,10000,20000,40000,150000]:[500,1000,2000,5000,10000,20000,40000,100000,150000])) h+=`<line x1="${X(w)}" x2="${X(w)}" y1="${T1}" y2="${AX}" stroke="var(--grid)"/><text x="${X(w)}" y="${H-6}" text-anchor="middle" fill="var(--mut)">${(w/1000).toLocaleString('nl-NL')}</text>`;
+  h+=`<text x="${W-R}" y="${H-22}" text-anchor="end" fill="var(--mut)">km</text>`;
+  for(const t of [1,10,100,1000,10000,100000]) h+=`<line x1="${L}" x2="${W-R}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--grid)"/><text x="${L-6}" y="${Y(t)+4}" text-anchor="end" fill="var(--mut)">${t>=1000?(t/1000)+' s':t}</text>`;
+  h+=`<line x1="${L}" x2="${W-R}" y1="${Y(100)}" y2="${Y(100)}" stroke="var(--ink)" stroke-dasharray="2 4" opacity=".5"/>`;
+  const lab=(y,t)=>`<text x="${L+4}" y="${y}" fill="var(--mut)" font-weight="600">${t}</text>`;
+  h+=lab(T2-8,'Rekentijd (ms, log)')+lab(T1+H1+16,'')+lab(T3-8,'Pixels per punt')+`<text x="${L+4}" y="${T1+10}" fill="var(--mut)" font-weight="600">Stap (m)</text>`;
+  for(const st of [20,Math.round(SMAX/2/20)*20,SMAX]) h+=`<line x1="${L}" x2="${W-R}" y1="${Ys(st)}" y2="${Ys(st)}" stroke="var(--grid)"/><text x="${L-6}" y="${Ys(st)+4}" text-anchor="end" fill="var(--mut)">${st}</text>`;
+  for(const p of [0,PMAX/2,PMAX]) h+=`<line x1="${L}" x2="${W-R}" y1="${Yp(p)}" y2="${Yp(p)}" stroke="var(--grid)"/><text x="${L-6}" y="${Yp(p)+4}" text-anchor="end" fill="var(--mut)">${p}</text>`;
+  h+=`<line x1="${L}" x2="${W-R}" y1="${AX}" y2="${AX}" stroke="var(--ink)" opacity=".6"/>`;
+  h+=`<path d="${path((w,m)=>m.stap,Ys)}" fill="none" stroke="var(--uit)" stroke-width="2"/>`;
+  if(r) h+=`<path d="${path((w,m)=>m.gevraagd,Yp)}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 4" opacity=".7"/>`;
+  h+=`<path d="${path((w,m)=>m.pe,Yp)}" fill="none" stroke="var(--uit)" stroke-width="2"/>`;
+  if(r){const wl=Math.min(an[1]*1.4,WMAX/1.5); h+=`<text x="${X(wl)}" y="${Yp(ppIn(wl))-6}" fill="var(--ink)" font-size="12">ingesteld</text>`;}
+  h+=`<text x="${X(1200)}" y="${Yp(model(1200).pe)-6}" fill="var(--ink)" font-size="12">werkelijk</text>`;
+  h+=`<path d="${path(w=>u20(w),Y)}" fill="none" stroke="var(--u20)" stroke-width="2" stroke-dasharray="6 4"/>`;
+  h+=`<path d="${path(w=>r200(w),Y)}" fill="none" stroke="var(--r200)" stroke-width="2" stroke-dasharray="6 4"/>`;
+  if(bu) h+=`<path d="${path(w=>budget(w),Y)}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 4" opacity=".7"/><text x="${X(WMAX)-4}" y="${Y(budget(WMAX))-8}" text-anchor="end" fill="var(--ink)" font-size="12">budget</text>`;
+  h+=`<path d="${path((w,m)=>m.t,Y)}" fill="none" stroke="var(--uit)" stroke-width="2.5"/>`;
+  MW.forEach((w,i)=>{h+=`<circle cx="${X(w)}" cy="${Y(U20[i])}" r="4" fill="var(--u20)" stroke="var(--plane)" stroke-width="2"/><circle cx="${X(w)}" cy="${Y(R200[i])}" r="4" fill="var(--r200)" stroke="var(--plane)" stroke-width="2"/>`;});
+  h+=`<text x="${X(9000)}" y="${Y(u20(9000))-8}" text-anchor="end" fill="var(--ink)">alle punten (20 m)</text>`;
+  h+=`<text x="${X(9000)}" y="${Y(r200(9000))+18}" fill="var(--ink)">huidig 200 m</text>`;
+  h+=`<text x="${X(100)}" y="0"></text>`;
+  const grepen=bu?zg.map((d,i)=>[d,'|'+(i+1)]):r?an.map((d,i)=>[d,i?'uit':'in']):dr.map((d,i)=>[d,String(i+2)]);
+  grepen.forEach(([d,t],i)=>{const x=X(d);
+    h+=`<line x1="${x}" x2="${x}" y1="${T1}" y2="${AX}" stroke="var(--ink)" stroke-dasharray="3 4" opacity=".45"/>`;
+    h+=`<g data-i="${i}" style="cursor:ew-resize"><rect x="${x-22}" y="${AX-14}" width="44" height="44" fill="transparent"/><path d="M${x},${AX-2} l-9,12 h18 z" fill="${i===sleep?'var(--acc)':'var(--uit)'}" stroke="var(--ink)" stroke-width="1"/><text x="${x}" y="${AX+26}" text-anchor="middle" fill="var(--ink)" font-weight="600">${t}</text></g>`;});
+  if(hoverW&&sleep<0){const m=model(hoverW),x=X(hoverW),left=x>W*0.55;
+    h+=`<line x1="${x}" x2="${x}" y1="${T1}" y2="${AX}" stroke="var(--ink)" opacity=".3"/><circle cx="${x}" cy="${Y(m.t)}" r="5" fill="var(--uit)" stroke="var(--plane)" stroke-width="2"/><text x="${left?x-8:x+8}" y="${T2-8}" text-anchor="${left?'end':'start'}" fill="var(--ink)" font-weight="600">${fm(hoverW)}: stap ${m.stap} m, ${nl(m.pe)} px per punt, ${ms(m.t)} ms</text>`;}
+  svg.innerHTML=h;
+  const z=pts.filter(([w])=>w>=2000&&w<=150000), top=z.reduce((a,b)=>b[1].t>a[1].t?b:a);
+  $('kpi').innerHTML=[['Hoogste (2–150 km)',ms(top[1].t)+' ms','bij '+fm(top[0])],...[10000,40000,150000].map(w=>{const m=model(w);return [fm(w),ms(m.t)+' ms','stap '+m.stap+' m, '+nl(m.pe)+' px']})]
+    .map(([a,b,c])=>`<div>${a}<b>${b}</b>${c}</div>`).join('');
+  $('lijst').innerHTML=dr.map((d,i)=>`<div>Elk ${i+2}e punt vanaf<b>${fm(d)}</b>stap ${20*(i+2)} m</div>`).join('');
+}
+function zet(i,w){
+  if(modus()==='budget'){ const lo=i?zg[i-1]*1.1:WMIN*1.1, hi=i<zg.length-1?zg[i+1]/1.1:WMAX/1.1; zg[i]=rnd(Math.min(hi,Math.max(lo,w))); return; }
+  if(modus()==='regel'){ if(i===0) an[0]=rnd(Math.min(an[1]/1.1,Math.max(WMIN,w))); else an[1]=rnd(Math.max(an[0]*1.1,Math.min(WMAX,w))); return; }
+  dr[i]=rnd(Math.min(WMAX,Math.max(WMIN,w)));   // vrij verslepen; buren schuiven mee
+  for(let j=i+1;j<dr.length;j++) if(dr[j]<dr[j-1]) dr[j]=dr[j-1];
+  for(let j=i-1;j>=0;j--) if(dr[j]>dr[j+1]) dr[j]=dr[j+1];
+}
+svg.addEventListener('pointerdown',e=>{const g=e.target.closest('g[data-i]');if(!g)return;sleep=+g.dataset.i;svg.setPointerCapture(e.pointerId);e.preventDefault();draw();});
+svg.addEventListener('pointermove',e=>{const b=svg.getBoundingClientRect(),x=e.clientX-b.left;
+  if(sleep>=0){zet(sleep,G.Xi(x));draw();return;}
+  hoverW=(x<G.L||x>b.width-G.R)?null:G.Xi(x);draw();});
+svg.addEventListener('pointerup',()=>{if(sleep>=0){sleep=-1;bewaar();draw();}});
+svg.addEventListener('pointerleave',()=>{if(sleep<0){hoverW=null;draw();}});
+svg.style.touchAction='pan-y';
+$('zones').addEventListener('input',e=>{const t=e.target, v=+t.value; if(!(v>0)) return;
+  if(t.dataset.z!==undefined){zbud[+t.dataset.z]=Math.max(0.5,v); draw();}
+  else if(t.dataset.g!==undefined){const i=+t.dataset.g, lo=i?zg[i-1]:WMIN, hi=i<zg.length-1?zg[i+1]:WMAX; if(v>lo&&v<hi){zg[i]=v; draw();}}});
+$('zstd').onclick=()=>{zg=STD[0].slice(); zbud=STD[1].slice(); zoneCtl(); draw();};
+$('zones').addEventListener('change',e=>{if(e.target.dataset.g!==undefined) draw();});
+$('zones').addEventListener('click',e=>{const b=e.target.closest('button[data-x]'); if(!b) return; const i=+b.dataset.x;
+  zbud.splice(i,1); zg.splice(Math.min(i,zg.length-1),1); zoneCtl(); draw();});
+$('zglad').addEventListener('input',draw);
+$('zplus').onclick=()=>{const l=zg.length?zg[zg.length-1]:WMIN; if(l*1.5<WMAX){zg.push(rnd(Math.min(WMAX/1.2,l*2))); zbud.push(zbud[zbud.length-1]); zoneCtl(); draw();}};
+
+const BV=[['30 / 15 / 80 / 150 ms',[2000,10000,40000],[30,15,80,150]],['Oplopend 10 / 40 / 80 / 150 ms',[2000,10000,40000],[10,40,80,150]],['Overal 20 ms',[2000,10000,40000],[20,20,20,20]],['Snel ingezoomd, ruim uitgezoomd 5 / 20 / 100 / 300',[2000,10000,40000],[5,20,100,300]],['Pi: 5 / 10 / 20 / 40 ms',[2000,10000,40000],[5,10,20,40]]];
+$('bvoorb').innerHTML=BV.map((v,i)=>`<button data-v="${i}">${v[0]}</button>`).join('');
+$('bvoorb').onclick=e=>{const b=e.target.closest('button'); if(!b) return; const v=BV[+b.dataset.v]; zg=v[1].slice(); zbud=v[2].slice(); zoneCtl(); draw();};
+$('ain').addEventListener('input',()=>{zet(0,posW(+$('ain').value));draw();});
+$('auit').addEventListener('input',()=>{zet(1,posW(+$('auit').value));draw();});
+for(const e of document.querySelectorAll('input[name=modus],#pin,#puit,#groei')) e.addEventListener('input',draw);
+$('plus').onclick=()=>{const l=dr[dr.length-1];if(l*1.1<WMAX){dr.push(rnd(Math.min(WMAX/1.02,l*1.25)));bewaar();draw();}};
+$('min').onclick=()=>{if(dr.length>1){dr.pop();bewaar();draw();}};
+$('reset').onclick=()=>{dr=BEGIN.slice();bewaar();draw();};
+const ro=new ResizeObserver(draw);ro.observe(svg);
+draw();
+}
+</script>
+</body>
+</html>

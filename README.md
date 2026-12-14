@@ -34,3 +34,13 @@ Rijkswaterstaat vaklodingen via Deltares OpenEarth (opendap.deltares.nl).
 ## Licentie
 
 GPL-3.0-or-later.
+
+## Compute time versus view width
+
+- `docs/rekentijd.html`: interactive chart (served on the Pages site as `rekentijd.html`). Expected compute time per
+  redraw against view width (0.5–150 km) when every n-th point of the 20 m grid is used. Three ways to set it: a table
+  with a maximum time per range of view widths (with default values and a per-row "effect" note), pixels per point,
+  or loose thresholds. The time model is derived from tablet measurements made with the measuring page.
+- `scripts/grafieken/`: the matplotlib scripts for the static charts (time against view width, zoom level and scale;
+  step that scales with the view; adjustable curve; thresholds versus a continuous rule). Run them from that folder.
+  `d.py` holds the measured tablet values they use.
