@@ -46,11 +46,24 @@ const apparaat = {
 };
 $('apparaat').textContent = `Device: ${apparaat.cores ?? '?'} cores, ${apparaat.geheugen_gb ?? '?'} GB, screen ${apparaat.scherm}. ${apparaat.agent}`;
 
+// Per file: network time and unpack time separately, plus how the browser got it
+// (transferSize 0 = from browser cache, small = revalidated (304), large = downloaded).
+let bestanden = [];
 async function bron(naam) {
+  const t0 = performance.now();
   const r = await fetch('data/' + naam, {cache: 'no-cache'});
   if (!r.ok) throw new Error(`${naam}: HTTP ${r.status}`);
-  if (!naam.endsWith('.gz')) return await r.arrayBuffer();
-  return await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const ruw = await r.arrayBuffer();
+  const t1 = performance.now();
+  const uit = naam.endsWith('.gz')
+    ? await new Response(new Blob([ruw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+    : ruw;
+  const t2 = performance.now();
+  const e = performance.getEntriesByName(r.url).pop();
+  bestanden.push({naam, kb: Math.round(ruw.byteLength / 1024), net_ms: Math.round(t1 - t0), uitpak_ms: Math.round(t2 - t1),
+                  over_net_kb: e ? Math.round(e.transferSize / 1024) : null,
+                  bron: !e ? '?' : e.transferSize === 0 ? 'cache' : e.transferSize < 2048 ? '304' : 'download'});
+  return uit;
 }
 
 let laatste = null;
@@ -68,6 +81,7 @@ $('meet').onclick = async () => {
   try {
     const naam = $('gebied').value, herhaal = Math.max(1, Math.min(50, +$('herhaal').value || 5));
     status('Downloading data…');
+    bestanden = []; performance.clearResourceTimings();
     const t0 = performance.now();
     const D = await laad(bron, naam);
     const laden = performance.now() - t0;
@@ -76,7 +90,10 @@ $('meet').onclick = async () => {
     const voor = voorbereiden(D);
     let n = 0;
     const rijen = await meetAlles(D, {herhaal, log: (r) => status(`Measured ${++n}/${BEELDEN.length * VORMEN.length}: ${r.km} km, ${r.vorm}`)});
-    laatste = {gebied: naam, herhaal, apparaat, laden_ms: Math.round(laden), voorbereiding: voor,
+    laatste = {gebied: naam, herhaal, apparaat, laden_ms: Math.round(laden),
+               laden: {net_ms: bestanden.reduce((a, b) => a + b.net_ms, 0), uitpak_ms: bestanden.reduce((a, b) => a + b.uitpak_ms, 0),
+                       over_net_kb: bestanden.reduce((a, b) => a + (b.over_net_kb ?? 0), 0), bestanden},
+               voorbereiding: voor,
                tijd: new Date().toISOString(), rijen: rijen.map(({stukken, ...r}) => r)};
     toon(laatste);
     status(`Done. Download and unpack ${Math.round(laden)} ms; preparation RTIN ${Math.round(voor.rtin_ms)} ms, ` +
